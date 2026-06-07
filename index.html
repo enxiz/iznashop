@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+
+  <head>
+    <meta charset="UTF-8">
+    <title>Untitled</title>
+    
+
+  </head>
+    
+  <body>
+  <html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>拼團詳情 - 欄位對齊修復版</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        body { -webkit-tap-highlight-color: transparent; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased h-screen flex flex-col select-none">
+
+    <header class="bg-white border-b border-slate-100 px-4 py-3 flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2">
+            <h1 class="text-lg font-bold tracking-wide text-slate-800">拼團詳情</h1>
+        </div>
+        <div id="user-status-container" class="flex items-center gap-1.5">
+            <div id="user-logged-in-badge" class="hidden items-center gap-1 bg-slate-100 text-slate-600 px-2.5 py-1 rounded-full text-xs font-bold border border-slate-200">
+                <span class="w-2 h-2 rounded-full bg-emerald-500 block animate-pulse"></span>
+                <span id="display-user-name">未登入</span>
+                <button onclick="handleLogout()" class="text-slate-400 hover:text-rose-500 ml-1 text-[10px]"><i class="fa-solid fa-right-from-bracket"></i></button>
+            </div>
+            <div id="user-logged-out-badge" class="bg-amber-50 text-amber-600 px-2.5 py-1 rounded-full text-xs font-bold border border-amber-200 flex items-center gap-1">
+                <i class="fa-solid fa-lock text-[10px]"></i> 未驗證身分
+            </div>
+        </div>
+    </header>
+
+    <div class="bg-white px-4 py-2 shrink-0">
+        <div class="bg-slate-100 rounded-full flex items-center px-4 py-2 gap-2 text-slate-400 text-sm">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <input type="text" id="search-input" oninput="searchProducts()" placeholder="搜索商品名稱" class="bg-transparent w-full focus:outline-none text-slate-700">
+        </div>
+    </div>
+
+    <div id="page-shop" class="flex flex-1 overflow-hidden">
+        <aside id="categories-container" class="w-24 bg-slate-100 flex flex-col overflow-y-auto no-scrollbar border-r border-slate-200 text-xs shrink-0">
+            <div class="text-center py-8 text-slate-300"><i class="fa-solid fa-spinner animate-spin"></i></div>
+        </aside>
+        <main id="products-loading-container" class="flex-1 bg-white overflow-y-auto p-3 space-y-4 no-scrollbar pb-24">
+            <div class="text-center py-12 text-slate-400 text-sm"><i class="fa-solid fa-spinner animate-spin text-3xl mb-2 block text-rose-500"></i>正在同步雲端庫存...</div>
+        </main>
+    </div>
+
+    <div id="page-cart" class="flex-1 overflow-y-auto p-4 space-y-4 no-scrollbar hidden pb-24">
+        <h2 class="font-black text-xl text-slate-800 flex items-center gap-2 px-1"><i class="fa-solid fa-basket-shopping text-rose-500"></i> 購物車清單</h2>
+        <div id="cart-items-container" class="space-y-3"></div>
+        <div class="text-center py-12 text-slate-400 text-sm" id="cart-empty-msg">購物車空空如也，快去選卡吧！</div>
+
+        <div id="cart-checkout-box" class="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm space-y-4 hidden">
+            <div class="grid grid-cols-2 gap-3">
+                <div class="space-y-1">
+                    <label class="block text-xs font-bold text-slate-400">LINE 社群暱稱 <span class="text-rose-500">*</span></label>
+                    <input type="text" id="cart-line-input" class="w-full px-3 py-2 border border-slate-200 rounded-xl bg-slate-50 text-xs focus:outline-none" placeholder="對帳用真實暱稱">
+                </div>
+                <div class="space-y-1">
+                    <label class="block text-xs font-bold text-slate-400">自訂4位數密碼 <span class="text-rose-500">*</span></label>
+                    <input type="text" id="cart-pass-input" maxlength="4" pattern="\d*" inputmode="numeric" class="w-full px-3 py-2 border border-slate-200 rounded-xl bg-slate-50 text-xs text-center tracking-widest focus:outline-none" placeholder="支援0開頭密碼">
+                </div>
+            </div>
+            <p class="text-[10px] text-slate-400 bg-slate-50 p-2 rounded-lg leading-relaxed"><i class="fa-solid fa-circle-info text-amber-500"></i> 支援 0 開頭密碼！系統已開啟強制純文字保險鎖，絕對不吞數字。</p>
+            <div class="flex justify-between items-center pt-2 border-t border-slate-50">
+                <span class="text-slate-500 text-xs font-medium">總計金額</span>
+                <div class="font-black text-rose-500 text-xl" id="cart-total-price">NT$ 0</div>
+            </div>
+            <button onclick="submitCartOrder()" class="w-full bg-rose-500 hover:bg-rose-600 text-white font-bold py-3.5 rounded-full text-sm text-center shadow-md">確認無誤，提交登記</button>
+        </div>
+    </div>
+
+    <div id="page-orders" class="flex-1 overflow-y-auto p-4 space-y-4 no-scrollbar hidden pb-24">
+        <div class="text-center py-2 border-b border-slate-100">
+            <h2 class="font-bold text-slate-800 text-lg">我的專屬訂單</h2>
+            <p class="text-xs text-slate-400 mt-1">即時同步後台成團與對帳進度</p>
+        </div>
+        <div id="history-auth-gate" class="bg-white rounded-3xl p-6 border border-slate-100 shadow-sm max-w-sm mx-auto my-4 space-y-4">
+            <div class="text-center space-y-1">
+                <div class="w-12 h-12 bg-rose-50 text-rose-500 rounded-full flex items-center justify-center text-xl mx-auto"><i class="fa-solid fa-user-shield"></i></div>
+                <h3 class="font-bold text-slate-800 text-sm pt-2">驗證身分以查看隱私訂單</h3>
+            </div>
+            <div class="space-y-3">
+                <div class="space-y-1">
+                    <label class="block text-xs font-bold text-slate-400">LINE 社群暱稱</label>
+                    <input type="text" id="gate-line-input" class="w-full px-4 py-2.5 border border-slate-200 rounded-xl bg-slate-50 text-xs focus:outline-none" placeholder="請輸入您的 LINE 名稱">
+                </div>
+                <div class="space-y-1">
+                    <label class="block text-xs font-bold text-slate-400">4位數通關密碼</label>
+                    <input type="text" id="gate-pass-input" maxlength="4" pattern="\d*" inputmode="numeric" class="w-full px-4 py-2.5 border border-slate-200 rounded-xl bg-slate-50 text-xs text-center tracking-widest focus:outline-none" placeholder="••••">
+                </div>
+            </div>
+            <button onclick="handleGateLogin()" class="w-full bg-slate-800 hover:bg-slate-900 text-white font-bold py-3 rounded-xl text-xs text-center">驗證身分並自動登入</button>
+        </div>
+        <div id="history-items-container" class="space-y-4 hidden"></div>
+    </div>
+
+    <footer class="fixed bottom-0 left-0 right-0 bg-white border-t border-slate-100 shadow-lg flex justify-around py-2 z-40">
+        <button onclick="showPage('shop')" id="nav-shop" class="flex flex-col items-center gap-0.5 text-rose-500"><i class="fa-solid fa-store text-lg"></i><span class="text-[10px] font-bold">拼團首頁</span></button>
+        <button onclick="showPage('cart')" id="nav-cart" class="flex flex-col items-center gap-0.5 text-slate-400 relative"><i class="fa-solid fa-basket-shopping text-lg"></i><span class="text-[10px] font-bold">購物車</span><span id="cart-badge" class="absolute top-0 right-3 bg-rose-500 text-white text-[9px] font-bold w-4 h-4 rounded-full flex items-center justify-center scale-0">0</span></button>
+        <button onclick="showPage('orders')" id="nav-orders" class="flex flex-col items-center gap-0.5 text-slate-400"><i class="fa-solid fa-list-check text-lg"></i><span class="text-[10px] font-bold">我的訂單</span></button>
+    </footer>
+
+    <div id="spec-modal" class="hidden fixed inset-0 bg-black/40 backdrop-blur-xs flex items-end justify-center z-50">
+        <div class="absolute inset-0" onclick="closeSpecModal()"></div>
+        <div class="bg-white rounded-t-3xl w-full max-w-md p-5 relative z-10 shadow-2xl space-y-4">
+            <button onclick="closeSpecModal()" class="absolute right-4 top-4 w-7 h-7 bg-slate-100 rounded-full flex items-center justify-center text-slate-400"><i class="fa-solid fa-xmark"></i></button>
+            <div class="flex gap-4">
+                <img id="modal-img" src="" class="w-20 h-20 rounded-xl object-cover border border-slate-100">
+                <div class="flex flex-col justify-end">
+                    <h3 id="modal-title" class="font-bold text-sm text-slate-800 line-clamp-2">商品名稱</h3>
+                    <div id="modal-price" class="text-rose-500 font-black text-base mt-1">NT$ 0</div>
+                </div>
+            </div>
+            <div>
+                <h4 class="text-xs font-bold text-slate-400 mb-2">選擇成員規格</h4>
+                <div id="spec-tags-container" class="flex flex-wrap gap-2"></div>
+            </div>
+            <div class="flex items-center justify-between border-t border-slate-100 pt-4">
+                <div><span class="text-sm font-bold text-slate-700 block">數量</span><span id="modal-stock-notice" class="text-[11px] text-slate-400"></span></div>
+                <div class="flex items-center gap-4 bg-slate-50 border border-slate-200 rounded-full px-2 py-1">
+                    <button onclick="changeQty(-1)" class="w-6 h-6 text-rose-500 font-bold">-</button>
+                    <span id="spec-qty" class="font-bold text-slate-800 w-6 text-center text-sm">1</span>
+                    <button onclick="changeQty(1)" class="w-6 h-6 text-rose-500 font-bold">+</button>
+                </div>
+            </div>
+            <button onclick="addCurrentToCart()" class="w-full bg-rose-500 hover:bg-rose-600 text-white font-bold py-3 rounded-full text-sm shadow-md">加入購物車</button>
+        </div>
+    </div>
+
+    <script>
+        // 🔗 換上您新部署的網址
+        const GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbwm1EVZY4inXqJOKYOVR6Wr4cRYZprQjdFCyu2XBLUBsQEC5HaynsfgTmqCr-5iaqX0gg/exec"; 
+
+        let globalProducts = []; let globalCategories = []; let cart = [];
+        let currentProduct = null; let currentSelectedSpecObj = null; let currentQty = 1; let currentCategory = '全部商品';
+        let cachedLineName = localStorage.getItem("izna_shop_line_name") || "";
+        let cachedPassword = localStorage.getItem("izna_shop_password") || "";
+
+        window.onload = function() {
+            updateUserBadgeUI();
+            fetch(`${GAS_WEB_APP_URL}?action=getData`)
+            .then(res => res.json())
+            .then(data => {
+                globalCategories = ["全部商品", ...data.categories];
+                globalProducts = data.products;
+                renderCategories();
+                renderProducts();
+            }).catch(err => console.error(err));
+        };
+
+        function updateUserBadgeUI() {
+            const loggedInBox = document.getElementById("user-logged-in-badge");
+            const loggedOutBox = document.getElementById("user-logged-out-badge");
+            const displayName = document.getElementById("display-user-name");
+            if (cachedLineName && cachedPassword) {
+                loggedOutBox.classList.add("hidden"); loggedInBox.classList.remove("hidden"); loggedInBox.classList.add("flex");
+                displayName.innerText = cachedLineName;
+                if(document.getElementById("cart-line-input")) document.getElementById("cart-line-input").value = cachedLineName;
+                if(document.getElementById("cart-pass-input")) document.getElementById("cart-pass-input").value = cachedPassword;
+            } else {
+                loggedInBox.classList.add("hidden"); loggedInBox.classList.remove("flex"); loggedOutBox.classList.remove("hidden");
+            }
+        }
+
+        function handleLogout() {
+            if(confirm("確定要清除自動登入狀態嗎？")) {
+                localStorage.removeItem("izna_shop_line_name"); localStorage.removeItem("izna_shop_password");
+                cachedLineName = ""; cachedPassword = ""; updateUserBadgeUI();
+                document.getElementById("cart-line-input").value = ""; document.getElementById("cart-pass-input").value = "";
+                showPage('shop');
+            }
+        }
+
+        function renderCategories() {
+            const container = document.getElementById('categories-container'); container.innerHTML = '';
+            globalCategories.forEach(cat => {
+                const isAct = cat === currentCategory;
+                const btn = document.createElement('button');
+                btn.className = `py-4 px-2 text-center border-l-4 text-xs font-bold transition ${isAct ? 'border-rose-500 text-slate-900 bg-white' : 'border-transparent text-slate-500'}`;
+                btn.innerText = cat;
+                btn.onclick = () => { currentCategory = cat; renderCategories(); renderProducts(); };
+                container.appendChild(btn);
+            });
+        }
+
+        function renderProducts(productsToRender = null) {
+            const container = document.getElementById('products-loading-container'); container.innerHTML = '';
+            const list = productsToRender ? productsToRender : globalProducts.filter(p => currentCategory === '全部商品' || p.category === currentCategory);
+            if(list.length === 0) { container.innerHTML = '<div class="text-center py-12 text-slate-400 text-sm">目前無商品。</div>'; return; }
+            list.forEach(prod => {
+                const card = document.createElement('div'); card.className = "flex gap-3 border-b border-slate-100 pb-4";
+                card.innerHTML = `
+                    <img src="${prod.img || 'https://placehold.co/200'}" class="w-20 h-20 rounded-xl object-cover shrink-0 border border-slate-100">
+                    <div class="flex flex-col justify-between flex-1">
+                        <div><h3 class="font-bold text-sm text-slate-800 line-clamp-2">${prod.title}</h3></div>
+                        <div class="flex items-end justify-between">
+                            <span class="text-rose-500 font-bold text-base">NT$ ${prod.price}</span>
+                            <button onclick="openSpecModal('${prod.id}')" class="bg-rose-500 text-white text-xs px-3 py-1.5 rounded-full font-medium">選規格</button>
+                        </div>
+                    </div>`;
+                container.appendChild(card);
+            });
+        }
+
+        function openSpecModal(pId) {
+            const prod = globalProducts.find(p => p.id === pId); if(!prod) return;
+            currentProduct = prod; currentQty = 1; currentSelectedSpecObj = null;
+            document.getElementById('modal-title').innerText = prod.title;
+            document.getElementById('modal-price').innerText = `NT$ ${prod.price}`;
+            document.getElementById('modal-img').src = prod.img || 'https://placehold.co/200';
+            document.getElementById('spec-qty').innerText = 1;
+            document.getElementById('modal-stock-notice').innerText = "";
+            const container = document.getElementById('spec-tags-container'); container.innerHTML = '';
+            prod.specs.forEach(spec => {
+                const btn = document.createElement('button');
+                if(spec.stock === 0) {
+                    btn.innerText = `${spec.name} (滿)`; btn.className = "px-3 py-2 bg-slate-100 text-slate-300 text-xs rounded-xl line-through";
+                } else {
+                    btn.innerText = spec.stock === 999 ? spec.name : `${spec.name}(剩${spec.stock})`;
+                    btn.className = "px-3 py-2 bg-slate-100 text-slate-700 text-xs rounded-xl font-medium spec-tag-btn";
+                    btn.onclick = () => {
+                        document.querySelectorAll('.spec-tag-btn').forEach(b => b.className = "px-3 py-2 bg-slate-100 text-slate-700 text-xs rounded-xl font-medium spec-tag-btn");
+                        btn.className = "px-3 py-2 bg-rose-500 text-white text-xs font-bold rounded-xl spec-tag-btn";
+                        currentSelectedSpecObj = spec; currentQty = 1; document.getElementById('spec-qty').innerText = 1;
+                        document.getElementById('modal-stock-notice').innerText = spec.stock === 999 ? "無限量代購車" : `庫存上限: ${spec.stock} 件`;
+                    };
+                }
+                container.appendChild(btn);
+            });
+            document.getElementById('spec-modal').classList.remove('hidden');
+        }
+        function closeSpecModal() { document.getElementById('spec-modal').classList.add('hidden'); }
+        function changeQty(amt) {
+            if(!currentSelectedSpecObj) return; let t = currentQty + amt; if(t<1)return;
+            if(t > currentSelectedSpecObj.stock) { alert(`已達庫存上限 ${currentSelectedSpecObj.stock} 件！`); return; }
+            currentQty = t; document.getElementById('spec-qty').innerText = currentQty;
+        }
+
+        function addCurrentToCart() {
+            if(!currentSelectedSpecObj) { alert('請先點選您要認領的成員規格！'); return; }
+            cart.push({ id: currentProduct.id, title: currentProduct.title, price: currentProduct.price, spec: currentSelectedSpecObj.name, img: currentProduct.img || 'https://placehold.co/200', qty: currentQty });
+            updateCartBadge(); closeSpecModal(); alert('🛒 小卡成功放入購物車！');
+        }
+        function updateCartBadge() {
+            const b = document.getElementById('cart-badge'); const total = cart.reduce((s, i) => s + i.qty, 0);
+            b.innerText = total; if(total > 0) b.classList.remove('scale-0'); else b.classList.add('scale-0');
+        }
+
+        function renderCart() {
+            const container = document.getElementById('cart-items-container'); const emptyMsg = document.getElementById('cart-empty-msg'); const box = document.getElementById('cart-checkout-box');
+            container.innerHTML = '';
+            if(cart.length === 0) { emptyMsg.classList.remove('hidden'); box.classList.add('hidden'); return; }
+            emptyMsg.classList.add('hidden'); box.classList.remove('hidden');
+            let tot = 0;
+            cart.forEach((item, idx) => {
+                tot += item.price * item.qty;
+                const div = document.createElement('div'); div.className = "bg-white rounded-2xl p-4 border border-slate-100 flex gap-3 items-center shadow-xs";
+                div.innerHTML = `
+                    <img src="${item.img}" class="w-12 h-12 rounded-lg object-cover border border-slate-100">
+                    <div class="flex-1 text-xs">
+                        <h4 class="font-bold text-slate-800 text-sm line-clamp-1">${item.title}</h4>
+                        <p class="text-rose-500 font-bold mt-0.5">[ ${item.spec} ] (商品ID: ${item.id})</p>
+                        <div class="flex justify-between items-center mt-1 text-slate-400">
+                            <span>單價 NT$ ${item.price}</span>
+                            <span class="font-black text-slate-700 text-sm">數量: x${item.qty}</span>
+                        </div>
+                    </div>
+                    <button onclick="removeFromCart(${idx})" class="text-slate-300 hover:text-rose-500 p-2"><i class="fa-solid fa-trash-can"></i></button>`;
+                container.appendChild(div);
+            });
+            document.getElementById('cart-total-price').innerText = `NT$ ${tot}`;
+            if(cachedLineName) document.getElementById('cart-line-input').value = cachedLineName;
+            if(cachedPassword) document.getElementById('cart-pass-input').value = cachedPassword;
+        }
+
+        function removeFromCart(idx) { cart.splice(idx, 1); renderCart(); updateCartBadge(); }
+
+        function submitCartOrder() {
+            const line = document.getElementById('cart-line-input').value.trim(); const pass = document.getElementById('cart-pass-input').value.trim();
+            if(!line) { alert('請填寫您的 LINE 社群暱稱！'); return; }
+            if(!pass || pass.length !== 4) { alert('請設定4位數密碼！'); return; }
+            const btn = document.querySelector('#cart-checkout-box button'); btn.innerText = "正在提交登記..."; btn.disabled = true;
+            fetch(GAS_WEB_APP_URL, { method: "POST", body: JSON.stringify({ lineName: line, password: pass, items: cart }) })
+            .then(res => res.json())
+            .then(res => {
+                if(res.status === "success") {
+                    alert(`🎉 登記成團成功！專屬單號: ${res.orderId}`);
+                    localStorage.setItem("izna_shop_line_name", line); localStorage.setItem("izna_shop_password", pass);
+                    cachedLineName = line; cachedPassword = pass; updateUserBadgeUI();
+                    cart = []; updateCartBadge(); showPage('orders');
+                } else { alert(res.message); }
+            }).catch(err => alert("傳送失敗"))
+            .finally(() => { btn.innerText = "確認無誤，提交登記"; btn.disabled = false; });
+        }
+
+        function handleGateLogin() {
+            const line = document.getElementById("gate-line-input").value.trim(); const pass = document.getElementById("gate-pass-input").value.trim();
+            if(!line || !pass) { alert("不可留空！"); return; }
+            const btn = document.querySelector("#history-auth-gate button"); btn.innerText = "正在驗證中..."; btn.disabled = true;
+            fetch(`${GAS_WEB_APP_URL}?action=getHistory&lineName=${encodeURIComponent(line)}&password=${encodeURIComponent(pass)}`)
+            .then(res => res.json())
+            .then(res => {
+                if(res.status === "success") {
+                    localStorage.setItem("izna_shop_line_name", line); localStorage.setItem("izna_shop_password", pass);
+                    cachedLineName = line; cachedPassword = pass; updateUserBadgeUI();
+                    alert("🔓 身分驗證成功！已自動開啟密碼記憶。"); renderHistoryList(res.orders);
+                } else { alert(res.message); }
+            }).catch(err => alert("驗證發生未知錯誤")).finally(() => { btn.innerText = "驗證身分並自動登入"; btn.disabled = false; });
+        }
+
+        function loadOrderHistory() {
+            const gate = document.getElementById('history-auth-gate'); const listContainer = document.getElementById('history-items-container');
+            if(!cachedLineName || !cachedPassword) { gate.classList.remove('hidden'); listContainer.classList.add('hidden'); return; }
+            gate.classList.add('hidden'); listContainer.classList.remove('hidden');
+            listContainer.innerHTML = '<div class="text-center py-6 text-slate-400 text-xs"><i class="fa-solid fa-spinner animate-spin"></i> 正在安全讀取您的雲端紀錄...</div>';
+            fetch(`${GAS_WEB_APP_URL}?action=getHistory&lineName=${encodeURIComponent(cachedLineName)}&password=${encodeURIComponent(cachedPassword)}`)
+            .then(res => res.json()).then(res => { if(res.status === "success") { renderHistoryList(res.orders); } else { alert(res.message); handleLogout(); } });
+        }
+
+        function renderHistoryList(orders) {
+            const container = document.getElementById('history-items-container'); document.getElementById('history-auth-gate').classList.add('hidden'); container.classList.remove('hidden'); container.innerHTML = '';
+            if(!orders || orders.length === 0) { container.innerHTML = '<div class="text-center py-12 text-slate-400 text-xs">您目前尚無登記紀錄。</div>'; return; }
+            orders.forEach(o => {
+                const div = document.createElement('div'); div.className = "bg-white rounded-2xl p-4 border border-slate-100 shadow-xs space-y-2";
+                const groupBadgeHtml = o.groupStatus === "已成團可付款" ? `<span class="bg-emerald-50 text-emerald-600 text-[10px] px-2 py-0.5 rounded-md font-bold border border-emerald-200 animate-pulse">已成團可付款</span>` : `<span class="bg-slate-100 text-slate-500 text-[10px] px-2 py-0.5 rounded-md font-medium">${o.groupStatus}</span>`;
+                const payBadgeHtml = o.payStatus === "已付款" ? `<span class="bg-blue-50 text-blue-600 text-xs px-2.5 py-1 rounded-full font-bold border border-blue-100">已付款</span>` : `<span class="bg-rose-50 text-rose-500 text-xs px-2.5 py-1 rounded-full font-bold border border-rose-100">未付款</span>`;
+                
+                // 🚀 【對齊修正】確實渲染 o.total 總金額
+                div.innerHTML = `
+                    <div class="flex justify-between items-center border-b border-slate-50 pb-2"><span class="font-black text-slate-700 text-xs">單號：${o.orderId}</span><div class="flex items-center gap-1.5">${groupBadgeHtml} ${payBadgeHtml}</div></div>
+                    <div class="text-xs space-y-1"><h4 class="font-bold text-slate-800 text-sm line-clamp-1">${o.title}</h4><p class="text-slate-500">認領成員：<span class="font-bold text-rose-500">[ ${o.spec} ]</span></p><div class="flex justify-between text-slate-400 pt-1 text-[11px]"><span>數量: x${o.qty}</span><span class="font-bold text-slate-700">總計: NT$ ${o.total}</span></div></div>`;
+                container.appendChild(div);
+            });
+        }
+
+        function showPage(pId) {
+            ['shop', 'cart', 'orders'].forEach(p => { document.getElementById(`page-${p}`).classList.add('hidden'); document.getElementById(`nav-${p}`).className = "flex flex-col items-center gap-0.5 text-slate-400"; });
+            document.getElementById(`page-${pId}`).classList.remove('hidden'); document.getElementById(`nav-${pId}`).className = "flex flex-col items-center gap-0.5 text-rose-500 relative";
+            if(pId === 'cart') renderCart(); if(pId === 'orders') loadOrderHistory();
+        }
+
+        function searchProducts() {
+            const q = document.getElementById('search-input').value.trim().toLowerCase(); if(!q) { renderProducts(); return; }
+            const filtered = globalProducts.filter(p => p.title.toLowerCase().includes(q)); renderProducts(filtered);
+        }
+    </script>
+</body>
+</html>
+    
+  </body>
+  
+</html>
